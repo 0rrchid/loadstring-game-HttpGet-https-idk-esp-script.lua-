@@ -1,11 +1,14 @@
+lua
+-- Rivals ESP Script
+-- Copy and paste this entire script to use
 
-
-
-
--- ESP Menu for Roblox Game (Legitimate Feature)
+-- Services
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+-- Variables
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
@@ -22,20 +25,28 @@ local ESPSettings = {
     MaxDistance = 1000
 }
 
+-- Check if ESP GUI already exists and remove it
+if CoreGui:FindFirstChild("RivalsESPGui") then
+    CoreGui:FindFirstChild("RivalsESPGui"):Destroy()
+end
+
 -- Create ESP GUI
 local ESPGui = Instance.new("ScreenGui")
 ESPGui.Name = "RivalsESPGui"
 ESPGui.ResetOnSpawn = false
+ESPGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 -- Use proper parent based on context
-if syn and syn.protect_gui then
-    syn.protect_gui(ESPGui)
-    ESPGui.Parent = game.CoreGui
-elseif gethui then
-    ESPGui.Parent = gethui()
-else
-    ESPGui.Parent = game.CoreGui
-end
+pcall(function()
+    if syn and syn.protect_gui then
+        syn.protect_gui(ESPGui)
+        ESPGui.Parent = CoreGui
+    elseif gethui then
+        ESPGui.Parent = gethui()
+    else
+        ESPGui.Parent = CoreGui
+    end
+end)
 
 -- Create ESP Menu
 local MenuFrame = Instance.new("Frame")
@@ -137,30 +148,31 @@ end)
 -- ESP Implementation
 local ESPObjects = {}
 
-local function UpdateESP()
-    for player, objects in pairs(ESPObjects) do
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+-- Create ESP for a player
+local function CreatePlayerESP(player)
+    if player == LocalPlayer then return end
+    
+    local PlayerESP = {}
+    
+    -- Create Drawing objects for ESP
+    pcall(function()
+        PlayerESP.Box = Drawing.new("Square")
+        PlayerESP.Name = Drawing.new("Text")
+        PlayerESP.Distance = Drawing.new("Text")
+        PlayerESP.Health = Drawing.new("Text")
         
-        if not ESPSettings.Enabled or not character or not rootPart or not humanoid or humanoid.Health <= 0 then
-            objects.Box.Visible = false
-            objects.Name.Visible = false
-            objects.Distance.Visible = false
-            objects.Health.Visible = false
-            continue
-        end
+        -- Configure ESP elements
+        PlayerESP.Box.Thickness = 1
+        PlayerESP.Box.Filled = false
+        PlayerESP.Box.Transparency = 1
+        PlayerESP.Box.Color = ESPSettings.BoxColor
+        PlayerESP.Box.Visible = false
         
-        local pos, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
-        local distance = (Camera.CFrame.Position - rootPart.Position).Magnitude
+        PlayerESP.Name.Size = ESPSettings.TextSize
+        PlayerESP.Name.Center = true
+        PlayerESP.Name.Outline = true
+        PlayerESP.Name.Color = ESPSettings.TextColor
+        PlayerESP.Name.Visible = false
         
-        if onScreen and distance < ESPSettings.MaxDistance then
-            -- Update Box
-            local size = Vector2.new(2000 / pos.Z, 3000 / pos.Z)
-            objects.Box.Size = size
-            objects.Box.Position = Vector2.new(pos.X - size.X / 2, pos.Y - size.Y / 2)
-            objects.Box.Visible = ESPSettings.BoxesEnabled
-            
-            -- Update Name
-            objects.Name.Position = Vector2.new(pos.X, pos.Y - size.Y / 2 - 15)
-            objects.Name
+        PlayerESP.Distance.Size = ESPSettings.TextSize
+        PlayerESP.Distance.Center =
