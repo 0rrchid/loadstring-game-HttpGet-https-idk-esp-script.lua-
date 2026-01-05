@@ -1,0 +1,166 @@
+
+
+
+
+-- ESP Menu for Roblox Game (Legitimate Feature)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ESP Settings
+local ESPSettings = {
+    Enabled = true,
+    ShowName = true,
+    ShowDistance = true,
+    ShowHealth = true,
+    BoxesEnabled = true,
+    BoxColor = Color3.fromRGB(255, 0, 0),
+    TextColor = Color3.fromRGB(255, 255, 255),
+    TextSize = 14,
+    MaxDistance = 1000
+}
+
+-- Create ESP GUI
+local ESPGui = Instance.new("ScreenGui")
+ESPGui.Name = "RivalsESPGui"
+ESPGui.ResetOnSpawn = false
+
+-- Use proper parent based on context
+if syn and syn.protect_gui then
+    syn.protect_gui(ESPGui)
+    ESPGui.Parent = game.CoreGui
+elseif gethui then
+    ESPGui.Parent = gethui()
+else
+    ESPGui.Parent = game.CoreGui
+end
+
+-- Create ESP Menu
+local MenuFrame = Instance.new("Frame")
+MenuFrame.Name = "ESPMenu"
+MenuFrame.Size = UDim2.new(0, 200, 0, 250)
+MenuFrame.Position = UDim2.new(0.85, 0, 0.5, -125)
+MenuFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MenuFrame.BorderSizePixel = 2
+MenuFrame.BorderColor3 = Color3.fromRGB(60, 60, 60)
+MenuFrame.Active = true
+MenuFrame.Draggable = true
+MenuFrame.Visible = true
+MenuFrame.Parent = ESPGui
+
+-- Menu Title
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "Title"
+TitleLabel.Size = UDim2.new(1, 0, 0, 30)
+TitleLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+TitleLabel.BorderSizePixel = 0
+TitleLabel.Text = "Rivals ESP Menu"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 18
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.Parent = MenuFrame
+
+-- Create Toggle Function
+local function CreateToggle(name, position, default, callback)
+    local ToggleFrame = Instance.new("Frame")
+    ToggleFrame.Name = name .. "Toggle"
+    ToggleFrame.Size = UDim2.new(1, -20, 0, 30)
+    ToggleFrame.Position = UDim2.new(0, 10, 0, position)
+    ToggleFrame.BackgroundTransparency = 1
+    ToggleFrame.Parent = MenuFrame
+    
+    local ToggleLabel = Instance.new("TextLabel")
+    ToggleLabel.Name = "Label"
+    ToggleLabel.Size = UDim2.new(0.7, 0, 1, 0)
+    ToggleLabel.Position = UDim2.new(0, 0, 0, 0)
+    ToggleLabel.BackgroundTransparency = 1
+    ToggleLabel.Text = name
+    ToggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleLabel.TextSize = 14
+    ToggleLabel.Font = Enum.Font.SourceSans
+    ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ToggleLabel.Parent = ToggleFrame
+    
+    local ToggleButton = Instance.new("TextButton")
+    ToggleButton.Name = "Button"
+    ToggleButton.Size = UDim2.new(0.3, -10, 1, -10)
+    ToggleButton.Position = UDim2.new(0.7, 5, 0, 5)
+    ToggleButton.BackgroundColor3 = default and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0)
+    ToggleButton.Text = default and "ON" or "OFF"
+    ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleButton.TextSize = 14
+    ToggleButton.Font = Enum.Font.SourceSansBold
+    ToggleButton.Parent = ToggleFrame
+    
+    local isEnabled = default
+    
+    ToggleButton.MouseButton1Click:Connect(function()
+        isEnabled = not isEnabled
+        ToggleButton.BackgroundColor3 = isEnabled and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 0, 0)
+        ToggleButton.Text = isEnabled and "ON" or "OFF"
+        callback(isEnabled)
+    end)
+    
+    return isEnabled
+end
+
+-- Create Menu Options
+CreateToggle("ESP Enabled", 40, ESPSettings.Enabled, function(value)
+    ESPSettings.Enabled = value
+end)
+
+CreateToggle("Show Names", 80, ESPSettings.ShowName, function(value)
+    ESPSettings.ShowName = value
+end)
+
+CreateToggle("Show Distance", 120, ESPSettings.ShowDistance, function(value)
+    ESPSettings.ShowDistance = value
+end)
+
+CreateToggle("Show Health", 160, ESPSettings.ShowHealth, function(value)
+    ESPSettings.ShowHealth = value
+end)
+
+CreateToggle("Show Boxes", 200, ESPSettings.BoxesEnabled, function(value)
+    ESPSettings.BoxesEnabled = value
+end)
+
+-- Toggle Menu Visibility (Right Control key)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.RightControl then
+        MenuFrame.Visible = not MenuFrame.Visible
+    end
+end)
+
+-- ESP Implementation
+local ESPObjects = {}
+
+local function UpdateESP()
+    for player, objects in pairs(ESPObjects) do
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+        
+        if not ESPSettings.Enabled or not character or not rootPart or not humanoid or humanoid.Health <= 0 then
+            objects.Box.Visible = false
+            objects.Name.Visible = false
+            objects.Distance.Visible = false
+            objects.Health.Visible = false
+            continue
+        end
+        
+        local pos, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
+        local distance = (Camera.CFrame.Position - rootPart.Position).Magnitude
+        
+        if onScreen and distance < ESPSettings.MaxDistance then
+            -- Update Box
+            local size = Vector2.new(2000 / pos.Z, 3000 / pos.Z)
+            objects.Box.Size = size
+            objects.Box.Position = Vector2.new(pos.X - size.X / 2, pos.Y - size.Y / 2)
+            objects.Box.Visible = ESPSettings.BoxesEnabled
+            
+            -- Update Name
+            objects.Name.Position = Vector2.new(pos.X, pos.Y - size.Y / 2 - 15)
+            objects.Name
